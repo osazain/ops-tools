@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Wholesale Order Sheet Cleaner</title>
+<style>
+  :root{color-scheme:light;--page:#f5f6f5;--paper:#fff;--ink:#242a2e;--muted:#4e5a60;--line:#c6cbcc;--shade:#ecefee;--action:#2e3b42;--mono:ui-monospace,Consolas,monospace}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+  .wrap{max-width:1144px;margin:auto;padding-inline:clamp(16px,4vw,40px)}
+  .mast{background:var(--paper);border-bottom:1px solid var(--line);padding-block:20px}
+  .mast .wrap,.bar,.actions{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap}
+  h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+  h1{font-size:clamp(23px,4.5vw,34px);line-height:1.15;letter-spacing:-.035em}
+  h2{font-size:18px;line-height:1.25}
+  h3{font-size:15px}
+  .preview,.muted,.help,footer{color:var(--muted)}
+  .preview{border-left:2px solid var(--line);padding-left:10px;max-width:100%}
+  main{display:grid;gap:16px;padding-block:22px}
+  .panel{background:var(--paper);border:1px solid var(--line);min-width:0}
+  .bar{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--shade)}
+  .pad{padding:16px}
+  .input-grid{display:grid;grid-template-columns:minmax(195px,1fr) minmax(0,3fr);gap:16px}
+  label{display:block;font-size:14px;font-weight:650;margin-bottom:6px}
+  .help{font-size:13px;margin-top:6px}
+  input,button,textarea{font:inherit;color:inherit}
+  input,textarea{background:white;border:1px solid #8b9692;border-radius:2px;width:100%;min-width:0}
+  textarea{display:block;min-height:124px;padding:9px;resize:vertical;font:14px/1.5 var(--mono)}
+  input[type=file]{padding:7px;min-height:44px;font-size:13px}
+  ::file-selector-button{font:inherit;padding:4px 6px;margin-right:6px}
+  button{min-height:44px;padding:7px 12px;border:1px solid #7b8781;border-radius:2px;background:var(--paper);font-weight:650;cursor:pointer}
+  button:not(:disabled):hover{background:#e9edee}
+  button.primary{background:var(--action);border-color:var(--action);color:white}
+  button.primary:hover{background:#1f2a30}
+  button:disabled{opacity:.5;cursor:default}
+  :focus-visible{outline:2px solid #2e3b42;outline-offset:3px}
+  .form-actions{justify-content:flex-start;margin-top:13px}
+  .status{color:var(--muted)}
+  .error{color:#852f1a;font-weight:650}
+  .hold-note{font-weight:650;color:#74361f;background:#fbefe3;border-bottom:1px solid #d8bca8;padding:10px 16px}
+  .tables{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:16px;padding:16px}
+  .table-label{margin-bottom:7px}
+  .scroll{overflow:auto}
+  table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}
+  th,td{vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+  th{background:var(--shade);font-size:13px}
+  .number{font-family:var(--mono);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .code{font-family:var(--mono)}
+  .exception{color:#762f1a;font-weight:700}
+  #exceptionRows tr{background:#fff8ee}
+  #exceptions table{min-width:585px}
+  .pack-table{min-width:310px}
+  .pack-table th:last-child,.pack-table td:last-child{text-align:center;white-space:nowrap}
+  .subtotal td{background:var(--shade);font-weight:650}
+  .check{display:inline-block;width:13px;height:13px;border:1px solid #737b77;vertical-align:middle}
+  footer{font-size:13px;padding-block:5px 24px}
+  .print-only{display:none}
+  @media(max-width:670px){
+    .input-grid,.tables{grid-template-columns:minmax(0,1fr)}
+    .bar,.pad,.tables{padding-inline:12px}
+  }
+  @media(max-width:600px){
+    #exceptionTable table,#exceptionRows{display:block;min-width:0}
+    #exceptionTable thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    #exceptionRows tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 10px;padding:9px 12px;border-bottom:1px solid var(--line)}
+    #exceptionRows td{padding:0;border:0;text-align:left}
+    #exceptionRows td:nth-child(3){grid-area:2/1/3/2}
+    #exceptionRows td:nth-child(4){grid-area:2/2/3/4}
+    #exceptionRows td:nth-child(6){grid-area:1/1/2/4}
+    #exceptionRows td[data-label]::before{content:attr(data-label) " ";font:12px system-ui,sans-serif;color:var(--muted)}
+    .pack-table{min-width:0}
+    .pack-table td,.pack-table th{padding-inline:5px}
+  }
+  @media(max-width:425px){.bar .actions{gap:6px}.bar .actions button{flex:auto}.form-actions>*{width:100%}}
+  @media print{
+    @page{margin:12mm}
+    body{background:#fff;color:#000;font:11pt/1.35 Arial,sans-serif}
+    .wrap{max-width:none;padding:0}
+    main{display:block}
+    .mast,footer,.screen-only{display:none!important}
+    .print-only{display:block}
+    .panel{border:0}
+    .hold-note{background:#fff;color:#000;border:1px solid #000;margin:10px 0;padding:6px}
+    .tables{display:block;padding:0}
+    .tables>div{margin-top:13px}
+    .scroll{overflow:visible}
+    .pack-table{min-width:0}
+    table td,table th,.subtotal td{border-bottom:1px solid #666;color:#000;background:#fff;padding:5px 7px}
+    h3{break-after:avoid}
+    tr{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<header class="mast">
+  <div class="wrap">
+    <h1>Daily Wholesale Order Sheet Cleaner</h1>
+    <p class="preview" id="preview" hidden></p>
+  </div>
+</header>
+<main class="wrap">
+  <section class="panel screen-only" aria-labelledby="inputHeading">
+    <div class="bar">
+      <h2 id="inputHeading">Order input</h2>
+      <button id="sample" type="button">Load Sample Bakery Orders</button>
+    </div>
+    <form id="orderForm" class="pad">
+      <div class="input-grid">
+        <div>
+          <label for="file">Open a CSV file</label>
+          <input type="file" id="file" accept=".csv,text/csv">
+        </div>
+        <div>
+          <label for="csv">Paste or edit CSV</label>
+          <textarea id="csv" spellcheck="false" wrap="off" aria-describedby="csvHelp" placeholder="Order ID,Customer,Item,Quantity,SKU"></textarea>
+          <p class="help" id="csvHelp">Required columns: Customer, Item, Quantity. Add Order ID and SKU when available.</p>
+        </div>
+      </div>
+      <div class="actions form-actions">
+        <button class="primary" id="process" type="submit">Process Orders</button>
+        <p class="status" id="status" role="status"></p>
+      </div>
+    </form>
+  </section>
+  <section class="panel screen-only" id="exceptions" aria-labelledby="exceptionHeading" hidden>
+    <div class="bar"><h2 id="exceptionHeading">Flagged Exceptions</h2><p class="muted" id="exceptionCount"></p></div>
+    <p class="hold-note" id="exceptionNote" hidden>Review the rows below before baking. They are excluded from the pack sheet.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Flagged order rows" id="exceptionTable" hidden>
+      <table role="table">
+        <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">CSV line</th><th scope="col" role="columnheader">Order</th><th scope="col" role="columnheader">Customer</th><th scope="col" role="columnheader">Item</th><th scope="col" role="columnheader" class="number">Qty</th><th scope="col" role="columnheader">Issue</th></tr></thead>
+        <tbody id="exceptionRows" role="rowgroup"></tbody>
+      </table>
+    </div>
+  </section>
+  <section class="panel" id="summary" aria-labelledby="summaryHeading" hidden>
+    <div class="bar screen-only">
+      <h2 id="summaryHeading">Daily Bake / Pick-Pack Summary</h2>
+      <div class="actions">
+        <button id="download" type="button">Download Clean CSV</button>
+        <button id="print" type="button">Print Pack Sheet</button>
+      </div>
+    </div>
+    <div class="print-only"><p id="printCompany" hidden></p><h2>Daily Bake / Pick-Pack Sheet</h2></div>
+    <p class="hold-note print-only" id="printHold" hidden></p>
+    <div class="tables" id="summaryTables">
+      <div>
+        <h3 class="table-label">Bake totals by SKU</h3>
+        <div class="scroll" tabindex="0" role="region" aria-label="Bake totals by SKU">
+          <table>
+            <thead><tr><th scope="col">Item</th><th scope="col">SKU</th><th scope="col" class="number">Units</th></tr></thead>
+            <tbody id="bakeRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3 class="table-label">Pack by customer</h3>
+        <div class="scroll" tabindex="0" role="region" aria-label="Pack list by customer">
+          <table class="pack-table">
+            <thead><tr><th scope="col">Customer</th><th scope="col">Item / SKU</th><th scope="col" class="number">Units</th><th scope="col">Packed</th></tr></thead>
+            <tbody id="packRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <p class="pad" id="noClean" hidden>No rows are ready to pack.</p>
+  </section>
+</main>
+<footer class="wrap">Sample utility built by Osamah (Winnipeg, MB). Runs locally in your browser, no account or monthly fee.</footer>
+<script>
+'use strict';
+const get = id => document.getElementById(id);
+const company = new URLSearchParams(location.search).get('company')?.trim();
+if (company) {
+  get('preview').textContent = 'Preview for ' + company;
+  get('preview').hidden = false;
+  get('printCompany').textContent = company;
+  get('printCompany').hidden = false;
+}
+
+const sample = [
+  'Order ID,Customer,Item,Quantity,SKU',
+  'W-241,Cedar Room Cafe,sourdough loaf,12,SD-01',
+  'W-241,Cedar Room Cafe,Butter Croissant,24,CR-01',
+  'W-242,Elm Counter,Sourdough Loaf,8,SD-01',
+  'W-242,Elm Counter,rye sandwich loaf,6,RY-02',
+  'W-243,"Market Table, West",Brioche Bun,36,BR-04',
+  'W-243,"Market Table, West",focaccia slab,4,FC-01',
+  'W-244,Juniper Kitchen,Butter Croissant,18,CR-01',
+  'W-244,Juniper Kitchen,brioche bun,,BR-04',
+  'W-241,Cedar Room Cafe,Sourdough Loaf,12,SD-01',
+  'W-245,River Lunch Club,rye sandwich loaf,10,RY-02',
+  'W-245,River Lunch Club,FOCACCIA SLAB,5,FC-01',
+  'W-246,The Brick Pantry,sour dough loaf,6,SD-01',
+  'W-246,The Brick Pantry,butter croissant,16,CR-01',
+  'W-243,"Market Table, West",brioche bun,36,BR-04'
+].join('\n');
+
+const aliases = new Map([
+  ['sour dough loaf', 'sourdough loaf'],
+  ['sourdough loaves', 'sourdough loaf'],
+  ['butter croissants', 'butter croissant'],
+  ['brioche buns', 'brioche bun']
+]);
+const clean = value => (value ?? '').trim().replace(/\s+/g, ' ');
+const key = value => clean(value).toLowerCase();
+const titleCase = value => value.replace(/(^|\s)[a-z]/g, letter => letter.toUpperCase());
+const number = new Intl.NumberFormat('en-CA');
+const sort = (a, b) => a.localeCompare(b, 'en-CA', {numeric: true});
+
+function parseCsv(input) {
+  const source = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const rows = [];
+  let fields = [], field = '', state = 'start', line = 1, rowLine = 1;
+  function finishField() {
+    fields.push(field);
+    field = '';
+    state = 'start';
+  }
+  function finishRow() {
+    finishField();
+    if (fields.some(value => value.trim())) rows.push({line: rowLine, fields});
+    fields = [];
+    rowLine = line + 1;
+  }
+  for (let index = 0; index < source.length; index++) {
+    const char = source[index];
+    if (state === 'quoted') {
+      if (char === '"' && source[index + 1] === '"') { field += '"'; index++; }
+      else if (char === '"') state = 'closed';
+      else field += char;
+    } else if (char === ',') finishField();
+    else if (char === '\n') finishRow();
+    else if (char === '"' && state === 'start' && !field.trim()) {
+      field = '';
+      state = 'quoted';
+    } else if (state === 'closed' && /[ \t]/.test(char)) {
+      continue;
+    } else if (char === '"' || state === 'closed') {
+      throw new Error('Check the quotation marks on CSV line ' + line + '.');
+    } else field += char;
+    if (char === '\n') line++;
+  }
+  if (state === 'quoted') throw new Error('Unclosed quoted field starting on CSV line ' + rowLine + '.');
+  finishRow();
+  return rows;
+}
+
+function readOrders(source) {
+  const records = parseCsv(source);
+  const header = records.shift()?.fields.map(value => key(value).replace(/[\s_-]+/g, '')) ?? [];
+  const columns = {
+    id: header.findIndex(name => ['orderid', 'order', 'ordernumber', 'orderno'].includes(name)),
+    customer: header.findIndex(name => ['customer', 'customername', 'account'].includes(name)),
+    item: header.findIndex(name => ['item', 'itemname', 'product', 'productname'].includes(name)),
+    qty: header.findIndex(name => ['quantity', 'qty', 'units'].includes(name)),
+    sku: header.indexOf('sku')
+  };
+  if (['customer', 'item', 'qty'].some(field => columns[field] < 0)) {
+    throw new Error('Use a header row with Customer, Item and Quantity columns.');
+  }
+  if (!records.length) throw new Error('Add at least one order row below the header.');
+
+  const rows = records.map(({line, fields}) => {
+    const item = clean(fields[columns.item]);
+    return {
+      line, id: clean(fields[columns.id]), customer: clean(fields[columns.customer]), item,
+      itemKey: aliases.get(key(item)) ?? key(item), sku: clean(fields[columns.sku]).toUpperCase(),
+      qtyText: clean(fields[columns.qty]), shapeOk: fields.length === header.length
+    };
+  });
+  const skusByName = new Map();
+  for (const row of rows) {
+    if (!row.shapeOk || !row.itemKey || !row.sku) continue;
+    if (!skusByName.has(row.itemKey)) skusByName.set(row.itemKey, new Set());
+    skusByName.get(row.itemKey).add(row.sku);
+  }
+  const accepted = [], flagged = [], seen = new Map(), customers = new Map(), products = new Map();
+  let total = 0;
+  for (const row of rows) {
+    const matches = skusByName.get(row.itemKey);
+    const sku = row.sku || (matches?.size === 1 ? [...matches][0] : '');
+    const product = sku ? 'sku:' + sku : 'item:' + row.itemKey;
+    const account = key(row.customer);
+    const qty = Number(row.qtyText);
+    const signature = JSON.stringify([key(row.id), account, product, qty]);
+    let issue = '';
+    if (!row.shapeOk) issue = 'Column count differs from header';
+    else if (!row.customer || !row.item) issue = 'Missing ' + (!row.customer ? 'customer' : 'item');
+    else if (!row.qtyText) issue = 'Missing quantity';
+    else if (!/^\d+$/.test(row.qtyText) || !Number.isSafeInteger(qty) || qty < 1) issue = 'Use a whole quantity above zero';
+    else if (!sku && matches?.size > 1) issue = 'Item matches multiple SKUs';
+    else if (seen.has(signature)) issue = (row.id ? 'Duplicate' : 'Possible duplicate') + ' of line ' + seen.get(signature);
+    if (issue) {
+      flagged.push({...row, issue});
+      continue;
+    }
+    if (!Number.isSafeInteger(total + qty)) throw new Error('The combined quantity is too large to total safely.');
+    total += qty;
+    seen.set(signature, row.line);
+    if (!customers.has(account)) customers.set(account, row.customer);
+    if (!products.has(product)) {
+      const label = aliases.has(key(row.item)) || row.item === row.item.toLowerCase()
+        ? titleCase(row.itemKey) : row.item;
+      products.set(product, {item: label, sku, qty: 0});
+    }
+    products.get(product).qty += qty;
+    accepted.push({id: row.id, account, product, qty});
+  }
+  return {accepted, flagged, customers, products, total};
+}
+
+function addRow(body, cells, classes = []) {
+  const row = body.insertRow();
+  cells.forEach((value, index) => {
+    const cell = row.insertCell();
+    cell.className = classes[index] ?? '';
+    if (value instanceof Node) cell.append(value);
+    else cell.textContent = value;
+  });
+  return row;
+}
+
+function render(result) {
+  const {accepted, flagged, customers, products, total} = result;
+  const flags = get('exceptionRows'), bake = get('bakeRows'), pack = get('packRows');
+  flags.replaceChildren();
+  bake.replaceChildren();
+  pack.replaceChildren();
+  for (const row of flagged) {
+    const entry = addRow(flags, [row.line, row.id || '-', row.customer || '-', row.item || '-', row.qtyText || 'Blank', row.issue],
+      ['code', 'code', '', '', 'number', 'exception']);
+    entry.setAttribute('role', 'row');
+    for (const cell of entry.cells) cell.setAttribute('role', 'cell');
+    entry.cells[0].dataset.label = 'Line';
+    entry.cells[1].dataset.label = 'Order';
+    entry.cells[4].dataset.label = 'Qty';
+  }
+  for (const product of [...products.values()].sort((a, b) => sort(a.item, b.item) || sort(a.sku, b.sku))) {
+    addRow(bake, [product.item, product.sku || '-', number.format(product.qty)], ['', 'code', 'number']);
+  }
+  const byCustomer = new Map();
+  for (const {account, product, qty} of accepted) {
+    if (!byCustomer.has(account)) byCustomer.set(account, new Map());
+    const lines = byCustomer.get(account);
+    lines.set(product, (lines.get(product) ?? 0) + qty);
+  }
+  for (const [account, lines] of [...byCustomer].sort(([a], [b]) => sort(a, b))) {
+    const sortedLines = [...lines].sort(([a], [b]) => sort(products.get(a).item, products.get(b).item));
+    for (const [product, qty] of sortedLines) {
+      const {item, sku} = products.get(product);
+      const box = document.createElement('span');
+      box.className = 'check';
+      box.setAttribute('aria-label', 'Packing checkbox for paper copy');
+      addRow(pack, [customers.get(account), sku ? item + ' / ' + sku : item, number.format(qty), box],
+        ['', '', 'number']);
+    }
+    const subtotal = addRow(pack, [customers.get(account), 'Customer total', number.format([...lines.values()].reduce((sum, qty) => sum + qty, 0)), ''],
+      ['', '', 'number']);
+    subtotal.className = 'subtotal';
+  }
+  const flagCount = flagged.length + (flagged.length === 1 ? ' row held' : ' rows held');
+  get('exceptionCount').textContent = flagged.length ? flagCount : 'No exceptions found';
+  get('exceptionNote').hidden = !flagged.length;
+  get('exceptionTable').hidden = !flagged.length;
+  get('printHold').hidden = !flagged.length;
+  get('printHold').textContent = flagCount + '. Check the flagged rows before production.';
+  get('summaryTables').hidden = !accepted.length;
+  get('noClean').hidden = !!accepted.length;
+  get('download').disabled = get('print').disabled = !accepted.length;
+  get('exceptions').hidden = get('summary').hidden = false;
+  setStatus(accepted.length + ' clean rows, ' + number.format(total) + ' units.');
+}
+
+function setStatus(message, error = false) {
+  get('status').textContent = message;
+  get('status').classList.toggle('error', error);
+}
+let result;
+let importVersion = 0;
+function resetResult(message = '') {
+  result = undefined;
+  get('exceptions').hidden = get('summary').hidden = true;
+  setStatus(message);
+}
+get('sample').addEventListener('click', () => {
+  importVersion++;
+  get('file').value = '';
+  get('csv').value = sample;
+  get('process').disabled = false;
+  resetResult('14 sample rows loaded.');
+});
+get('csv').addEventListener('input', () => {
+  importVersion++;
+  get('file').value = '';
+  get('process').disabled = false;
+  resetResult();
+});
+get('file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const version = ++importVersion;
+  get('csv').value = '';
+  get('process').disabled = true;
+  resetResult('Reading CSV file...');
+  try {
+    const contents = await file.text();
+    if (version !== importVersion) return;
+    get('csv').value = contents;
+    setStatus('File ready.');
+  } catch {
+    if (version === importVersion) setStatus('Could not read the file. Open it again or paste the CSV.', true);
+  } finally {
+    if (version === importVersion) get('process').disabled = false;
+  }
+});
+get('orderForm').addEventListener('submit', event => {
+  event.preventDefault();
+  resetResult();
+  try {
+    result = readOrders(get('csv').value);
+    render(result);
+  } catch (error) {
+    setStatus(error.message, true);
+  }
+});
+get('download').addEventListener('click', () => {
+  if (!result?.accepted.length) return;
+  const rows = [['Order ID','Customer','Item','Quantity','SKU']];
+  for (const line of result.accepted) {
+    const {item, sku} = result.products.get(line.product);
+    rows.push([line.id, result.customers.get(line.account), item, line.qty, sku]);
+  }
+  const csv = rows.map(row => row.map(value => {
+    const cell = String(value);
+    const safe = /^[\s\uFEFF]*[=+\-@]/.test(cell) ? "'" + cell : cell;
+    return '"' + safe.replace(/"/g, '""') + '"';
+  }).join(',')).join('\r\n') + '\r\n';
+  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], {type:'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'clean-wholesale-orders.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+get('print').addEventListener('click', () => window.print());
+</script>
+</body>
+</html>
