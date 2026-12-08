@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DecisionTrail Privacy Policy</title>
+  <style>
+    body { margin: 0; padding: 32px 20px; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color: #172b4d; background: #fafbfc; line-height: 1.6; }
+    main { max-width: 720px; margin: 0 auto; background: #ffffff; border: 1px solid #dfe1e6; border-radius: 6px; padding: 32px; }
+    h1 { margin-top: 0; font-size: 24px; }
+    h2 { margin-top: 24px; font-size: 16px; }
+    p, li { font-size: 14px; color: #344563; }
+    .meta { color: #6b778c; font-size: 13px; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>DecisionTrail Privacy Policy</h1>
+    <p class="meta">Effective date: December 8, 2026 | Vendor: OsaZain</p>
+
+    <h2>1. Architecture and Data Hosting</h2>
+    <p>DecisionTrail is built natively on Atlassian Forge and is eligible for the Runs on Atlassian program. All compute runs inside Atlassian Cloud infrastructure with zero external egress, zero third-party servers, and zero external databases.</p>
+
+    <h2>2. Data Accessed</h2>
+    <p>DecisionTrail operates strictly using the permissions of the signed-in Atlassian user (<code>api.asUser()</code>). Depending on the features used in Jira, Confluence, and Rovo, the app reads:</p>
+    <ul>
+      <li>Jira work item fields (summary, description, components, labels, and assignee display name) to match related documentation.</li>
+      <li>Confluence page metadata, labels, and storage content for pages the signed-in user already has permission to view.</li>
+      <li>Confluence page owner display names returned by Atlassian Teamwork Graph when a user explicitly clicks "Look up page owner" in the Confluence macro.</li>
+    </ul>
+
+    <h2>3. Data Written and Retention</h2>
+    <p>DecisionTrail does not store user data, Jira issues, or Confluence content in external storage or Forge key-value storage. When a user explicitly submits a decision from the Jira panel, DecisionTrail appends a structured decision row directly to the user-selected Confluence page inside the customer's own Atlassian Cloud site. Retention, editing, and deletion follow the customer's standard Atlassian Cloud Confluence controls.</p>
+
+    <h2>4. Data Sharing</h2>
+    <p>DecisionTrail does not sell, share, or transmit customer or personal data to any third party. All API calls remain within Atlassian Cloud APIs.</p>
+
+    <h2>5. Contact and Support</h2>
+    <p>For privacy questions, support, or data inquiries, contact OsaZain at <a href="mailto:zain.thisisit.osama@gmail.com">zain.thisisit.osama@gmail.com</a>.</p>
+  </main>
+</body>
+</html>
