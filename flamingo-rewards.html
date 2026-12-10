@@ -120,6 +120,36 @@
     color: var(--sage-dark);
   }
   .badge.need { color: #8A4A5A; }
+  .hero-status {
+    background: linear-gradient(135deg, #E8F3E7 0%, #F7EDF0 100%);
+    border: 1.5px solid #B7D2B4;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-top: 12px;
+    display: none;
+  }
+  .hero-status.show { display: block; }
+  .hero-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+  .hero-big { font-weight: 800; font-size: 16px; color: var(--sage-dark); }
+  .hero-next { font-size: 13.5px; color: #364137; margin-top: 4px; }
+  .bar-wrap { height: 8px; background: #DCE5DB; border-radius: 999px; overflow: hidden; margin-top: 7px; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--sage), var(--berry)); border-radius: 999px; transition: width 0.25s ease; }
+  .check-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--berry);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 8px 13px;
+    border-radius: 999px;
+    margin-top: 10px;
+  }
+  .rate-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .mini-bar { height: 5px; background: #E4EAE3; border-radius: 999px; overflow: hidden; margin-top: 6px; width: 110px; margin-left: auto; }
+  .mini-fill { height: 100%; background: var(--berry); border-radius: 999px; }
   footer {
     text-align: center;
     padding: 18px 16px 32px;
@@ -132,25 +162,34 @@
 <header>
   <div class="wrap">
     <h1 class="brand"><span>flamingo+</span> Rewards Catalogue</h1>
-    <p class="sub">Redeem your points. Choose your reward. Enjoy the perks.</p>
+    <p class="sub">Earn 1 point per $1 spent before tax &middot; Redeem in-store at POS</p>
+    <a class="check-btn" href="https://www.flamingoplus.ca/account/" target="_blank" rel="noopener">Check My Points Balance &rarr;</a>
   </div>
 </header>
 
 <main class="wrap" style="padding: 0 12px;">
   <section class="controls">
     <div class="row">
-      <input id="q" type="search" placeholder="Search rewards (Volcano, Puffco, hoodies, 5% off, Yocan...)" aria-label="Search rewards">
-      <input id="pts" type="number" min="0" step="25" placeholder="Your points (optional)" aria-label="Your points balance">
+      <input id="pts" type="number" min="0" step="1" placeholder="Enter your points (e.g. 620)" aria-label="Your points balance">
+      <input id="q" type="search" placeholder="Search rewards (Volcano, Puffco, hoodies, 5% off...)" aria-label="Search rewards">
     </div>
     <div class="presets">
-      <span>My points:</span>
-      <button class="chip berry" data-pts="">Show All</button>
+      <span>Quick balance:</span>
+      <button class="chip berry active" data-pts="">Clear</button>
       <button class="chip berry" data-pts="200">200</button>
       <button class="chip berry" data-pts="400">400</button>
       <button class="chip berry" data-pts="850">850</button>
       <button class="chip berry" data-pts="1500">1,500</button>
       <button class="chip berry" data-pts="5000">5,000</button>
       <button class="chip berry" data-pts="10000">10,000</button>
+    </div>
+    <div id="hero" class="hero-status">
+      <div class="hero-top">
+        <span id="heroBig" class="hero-big"></span>
+        <button id="onlyEligibleBtn" class="chip" type="button">Show Eligible Only</button>
+      </div>
+      <div id="heroNext" class="hero-next"></div>
+      <div class="bar-wrap"><div id="heroBar" class="bar-fill" style="width:0%"></div></div>
     </div>
     <div class="cats">
       <button class="chip active" data-cat="all">All (35)</button>
@@ -159,6 +198,7 @@
       <button class="chip" data-cat="credit">Discounts &amp; Credit</button>
       <button class="chip" data-cat="merch">Merch &amp; VIP</button>
     </div>
+    <div class="rate-note">$1 spent before taxes = 1 point &middot; Not sure of your balance? Tap "Check My Points Balance" above or ask at the counter.</div>
   </section>
 
   <div class="summary">
@@ -176,29 +216,67 @@
 <script>
 const REWARDS = [{"tier": "Essential Canna Accessories", "details": "Redeem a Juicy Jay's 1 1/4 Papers, Raw Papers, Elements Papers, ZigZag Papers, Vibes Hemp Papers (red), Raw Tips, ONGROK Smell Proof Bag, TAU Metal Screens (20pk), Penski 510 Threaded USB Charger, or a Flamingo Air Freshener for 175 points!", "pts": 175, "ptsLabel": "175 pts", "cat": "canna"}, {"tier": "Dabski/TAU Accessories", "details": "Choose from a wide selection of Dabski carb caps or a One Hitski Cig-Style One Hitter for 200 points!", "pts": 200, "ptsLabel": "200 pts", "cat": "canna"}, {"tier": "Small Canna Accessories", "details": "Redeem a One Hitski One Hitter, Flamingo Bic, Cones (Raw 3/6pk, G-Rollz Hemp 2pk, Elements Pink 1 1/4 6pk, Zig Zag 1 1/4\" 6pk, Vibes Rice Blue), Santa Cruz 2pc Grinder, Raw Roller 70/79mm, Satya Sai Incense and more for 200 points!", "pts": 200, "ptsLabel": "200 pts", "cat": "canna"}, {"tier": "Tau Glass Accessories", "details": "Choose from an assortment of glass bowls or glass downstems from TAU Glass for 275 points!", "pts": 275, "ptsLabel": "275 pts", "cat": "canna"}, {"tier": "Medium Canna Accessories", "details": "Get a MouthPeace Starter Kit, Smoke Odor Sprays/Candles, Randy's Black Label Bong Cleaner, Orange Chronic Bong Cleaner, Piece Water Solution, Dabski Mat, Dabski Spoon & Spade, Raw Cone Maker for 325 points!", "pts": 325, "ptsLabel": "325 pts", "cat": "canna"}, {"tier": "LIQ | SVLT Nik Stik", "details": "Redeem a LIQ | SVLT Nik Stik Disposable MB for 350 points!", "pts": 350, "ptsLabel": "350 pts", "cat": "vape"}, {"tier": "One Time 5% (TAX OFF) Canna Discount", "details": "Get a one-time use (a single transaction) 5% discount (TAX OFF) on Canna for 350 points!", "pts": 350, "ptsLabel": "350 pts", "cat": "credit"}, {"tier": "UWELL Pod Kit", "details": "Redeem a Uwell Caliburn Explorer 32W Pod Kit for 375 points!", "pts": 375, "ptsLabel": "375 pts", "cat": "vape"}, {"tier": "Dabski Bangers", "details": "Get a 45 or 90 degree banger from Dabski for 375 points! (Exclusions apply)", "pts": 375, "ptsLabel": "375 pts", "cat": "canna"}, {"tier": "Bronze Pod Kit", "details": "Redeem a STLTH Open Device Pod Kit for 375 points!", "pts": 375, "ptsLabel": "375 pts", "cat": "vape"}, {"tier": "Flamingo+ Water Bottle 32oz", "details": "Get a Flamingo+ Water Bottle 32oz (any colour) for 400 points!", "pts": 400, "ptsLabel": "400 pts", "cat": "merch"}, {"tier": "Large Canna Accessories", "details": "Redeem a Metal Slide-Covered Spoon Pipe, Santa Cruz 4pc Grinder, IRie Silicone Ashtray, RAW Classic Cones '98 Special [20 pack], or RAW Classic Pre-Rolled Cones 70/45mm 20pk for 450 points!", "pts": 450, "ptsLabel": "450 pts", "cat": "canna"}, {"tier": "$10 Store Credit (Not for use on Canna)", "details": "Get $10 in store credits for 475 points! (Only available in store) (Cannot be used to purchase Canna) Not to be put on a physical gift card, credit will be applied to the account at POS.", "pts": 475, "ptsLabel": "475 pts", "cat": "credit"}, {"tier": "Silver Pod Kit", "details": "Redeem an OXVA Nexlim GO Pod Kit for 550 points!", "pts": 550, "ptsLabel": "550 pts", "cat": "vape"}, {"tier": "Bronze Canna Accessories", "details": "Redeem a Vibes Cone Filler Device King Size, Smoke Buddy Air Filter, SHREDSKI 4 Piece Grinder (Medium), SHREDSKI 2.0 Cube 2 Piece Grinder, Heavy Duty Rechargeable Electric Lighter w/Safety Flashlight, or Pulsar Hall Pass 510 Battery Variable Voltage 650mAh for 565 points!", "pts": 565, "ptsLabel": "565 pts", "cat": "canna"}, {"tier": "Penski Button-Activated USB-C Kit (Battery & Charger) V3", "details": "Get a Penski Button-Activated USB-C Kit (Battery & Charger) V3 for 575 points!", "pts": 575, "ptsLabel": "575 pts", "cat": "canna"}, {"tier": "Smyle Labs Pursejamin 510 Battery (Clutch Excluded)", "details": "Get a Smyle Labs Pursejamin 510 Battery (Clutch Excluded) for 700 points!", "pts": 700, "ptsLabel": "700 pts", "cat": "canna"}, {"tier": "STLTH Eco Box 10ml Disposable", "details": "Redeem a STLTH Eco Box 10ml Disposable for 725 points!", "pts": 725, "ptsLabel": "725 pts", "cat": "vape"}, {"tier": "One Time 10% Canna Discount", "details": "Get a one-time use (a single transaction) 10% discount on Canna for 800 points!", "pts": 800, "ptsLabel": "800 pts", "cat": "credit"}, {"tier": "30ml Salt", "details": "Redeem any 30ml Salt from Just/Just Chilled, Light Matter, Main Squeeze, Ratio, Veritas, Viscount for 800 points!", "pts": 800, "ptsLabel": "800 pts", "cat": "vape"}, {"tier": "Flamingo Neon Light", "details": "Get a Flamingo Neon Light for 825 points!", "pts": 825, "ptsLabel": "825 pts", "cat": "merch"}, {"tier": "All Flamingo+ Hoodies", "details": "Redeem any Flamingo+ Hoodie for 850 points!", "pts": 850, "ptsLabel": "850 pts", "cat": "merch"}, {"tier": "Canna Glassware $50 Store Credit (NOT FOR USE ON CANNA)", "details": "Redeem 850 points for $50 off any Bong/Dab Rig priced $49.99 or more! (Not to be used on Cannabis). Not to be put on a physical gift card, credit will be applied to the account at POS.", "pts": 850, "ptsLabel": "850 pts", "cat": "credit"}, {"tier": "Silver Canna Accessories", "details": "Redeem an XMAX Starry 4.0 Dry Herb Vaporizer, Yocan Pocket 1400mAh Concentrate Vaporizer, Yocan Draco Mini E-Grinder, Yocan iShred E-Grinder 450mAh, or Yocan Veke Electric Grinder Black 450mAh for 1,000 points!", "pts": 1000, "ptsLabel": "1,000 pts", "cat": "canna"}, {"tier": "60ml Freebase", "details": "Get any 60ml Freebase from Just/Just Chilled, Ratio, or Light Matter for 1025 points!", "pts": 1025, "ptsLabel": "1,025 pts", "cat": "vape"}, {"tier": "Gold Pod Kit", "details": "Redeem a DotMod DotPod Plus Pod Kit or a UWELL G4 Pro Koko Pod Kit for 1,200 points!", "pts": 1200, "ptsLabel": "1,200 pts", "cat": "vape"}, {"tier": "60ml Salt", "details": "Get a bottle of Just, Just Chilled, Light Matter, The Ratio or Viscount Salt 60ml 20mg for 1400 points!", "pts": 1400, "ptsLabel": "1,400 pts", "cat": "vape"}, {"tier": "Gold Canna Accessories", "details": "Redeem a Shredski SUPER SHRED 4 Piece Grinder (Large), All Milky Way Glass 16\" Bongs, SeshGear 19.75\" Sniper Rifle Electroplated Beaker Bong Assorted, SeshGear 20.25\" M4 Carbine Machine Gun Bong Assorted, Pulsar Sipper Dual Use Concentrate & 510 Cartridge", "pts": 1500, "ptsLabel": "1,500 pts", "cat": "canna"}, {"tier": "Flamingo VIP Membership", "details": "Get up to 15% off all purchases with Flamingo+(Excluding Cannabis). Once redeemed you are no longer eligible to receive points.", "pts": 2000, "ptsLabel": "2,000 pts", "cat": "merch"}, {"tier": "$50 Store Credit", "details": "Get $50 in store credits for 2000 points! (Only available in store) (Cannot be used to purchase Canna) Not to be put on a physical gift card, credit will be applied to the account at POS.", "pts": 2000, "ptsLabel": "2,000 pts", "cat": "credit"}, {"tier": "$150 Store Credit", "details": "Get $150 in store credits for 4500 points! (Only available in store) (Cannot be used to purchase Canna) Not to be put on a physical gift card, credit will be applied to the account at POS.", "pts": 4500, "ptsLabel": "4,500 pts", "cat": "credit"}, {"tier": "Platinum Canna Accessories", "details": "Redeem a Stonesmith's Kymera 3-In-1 Concentrate/Dry Herb/510 Vaporizer, Tyson 2.0 x G Pen Hyer Dry Herb/Concentrate eNail Vaporizer, Storz & Bickel VEAZY Dry Herb Vaporizer, Puffco New Peak Vaporizer (Peak Pro & Limited Editions Excluded) for 5,000 points!", "pts": 5000, "ptsLabel": "5,000 pts", "cat": "canna"}, {"tier": "Sapphire Canna Accessories", "details": "Get a COOKIES x FUMA Smoke Thrower V2 for 9000 points!", "pts": 9000, "ptsLabel": "9,000 pts", "cat": "canna"}, {"tier": "Diamond Canna Accessories", "details": "Get a Storz & Bickel Venty Dry Herb Vaporizer Black for 10,000 points!", "pts": 10000, "ptsLabel": "10,000 pts", "cat": "canna"}, {"tier": "Diamond Canna Accessories", "details": "Redeem a Storz & Bickel Classic Kit Volcano 25th Anniversary (LIMITED EDITION), Stündenglass x Khalifa Glass Gravity Bong V2 Violet Sky/Mints, or Puffco New Peak Pro Concentrate Vaporizer for 10,000 points!", "pts": 10000, "ptsLabel": "10,000 pts", "cat": "canna"}];
 let activeCat = "all";
+let onlyEligible = false;
 const qEl = document.getElementById("q");
 const ptsEl = document.getElementById("pts");
 const listEl = document.getElementById("list");
 const countEl = document.getElementById("count");
+const heroEl = document.getElementById("hero");
+const heroBigEl = document.getElementById("heroBig");
+const heroNextEl = document.getElementById("heroNext");
+const heroBarEl = document.getElementById("heroBar");
+const onlyEligibleBtn = document.getElementById("onlyEligibleBtn");
 
 function render() {
   const q = qEl.value.trim().toLowerCase();
-  const bal = ptsEl.value !== "" ? parseInt(ptsEl.value, 10) : null;
+  const bal = ptsEl.value !== "" ? Math.max(0, parseInt(ptsEl.value, 10)) : null;
+  const hasBal = bal !== null && !isNaN(bal);
+
+  // Update Hero Summary across ALL 35 rewards
+  if (hasBal) {
+    heroEl.classList.add("show");
+    const allUnlocked = REWARDS.filter(r => bal >= r.pts);
+    const nextReward = REWARDS.find(r => r.pts > bal);
+    heroBigEl.textContent = allUnlocked.length > 0
+      ? `Eligible for ${allUnlocked.length} reward${allUnlocked.length === 1 ? "" : "s"} right now!`
+      : `Keep earning! First reward unlocks at 175 pts`;
+    if (nextReward) {
+      const diff = nextReward.pts - bal;
+      const pct = Math.min(100, Math.round((bal / nextReward.pts) * 100));
+      heroNextEl.innerHTML = `Next tier: <b>${nextReward.tier}</b> (${nextReward.ptsLabel}) &mdash; <b>${diff.toLocaleString()} pts away ($${diff.toLocaleString()} before tax)</b>`;
+      heroBarEl.style.width = pct + "%";
+    } else {
+      heroNextEl.innerHTML = `<b>Top tier unlocked!</b> You can redeem anything in the entire catalogue.`;
+      heroBarEl.style.width = "100%";
+    }
+  } else {
+    heroEl.classList.remove("show");
+    onlyEligible = false;
+    onlyEligibleBtn.classList.remove("active");
+  }
+
   const items = REWARDS.filter(r => {
     if (activeCat !== "all" && r.cat !== activeCat) return false;
+    if (hasBal && onlyEligible && bal < r.pts) return false;
     if (q && !(r.tier.toLowerCase().includes(q) || r.details.toLowerCase().includes(q) || r.ptsLabel.toLowerCase().includes(q))) return false;
     return true;
   });
 
-  let unlockedCount = 0;
+  let unlockedShown = 0;
   listEl.innerHTML = items.map((r, i) => {
-    const hasBal = bal !== null && !isNaN(bal);
     const ok = hasBal && bal >= r.pts;
-    if (ok) unlockedCount++;
+    if (ok) unlockedShown++;
     const cls = ["card", i % 2 === 1 ? "alt" : "", hasBal ? (ok ? "unlocked" : "locked") : ""].join(" ");
-    const badge = hasBal
-      ? (ok ? '<span class="badge">READY TO REDEEM</span>' : `<span class="badge need">Need ${(r.pts - bal).toLocaleString()} more</span>`)
-      : "";
+    let badge = "";
+    if (hasBal) {
+      if (ok) {
+        badge = '<span class="badge">READY TO REDEEM</span>';
+      } else {
+        const diff = r.pts - bal;
+        const pct = Math.min(100, Math.round((bal / r.pts) * 100));
+        badge = `<span class="badge need">${diff.toLocaleString()} pts ($${diff.toLocaleString()} pre-tax)</span><div class="mini-bar"><div class="mini-fill" style="width:${pct}%"></div></div>`;
+      }
+    }
     return `
       <article class="${cls}">
         <div>
@@ -212,13 +290,19 @@ function render() {
       </article>`;
   }).join("");
 
-  if (bal !== null && !isNaN(bal)) {
-    countEl.textContent = `${unlockedCount} unlocked out of ${items.length} shown (Balance: ${bal.toLocaleString()} pts)`;
+  if (hasBal) {
+    countEl.textContent = `${unlockedShown} ready to redeem out of ${items.length} shown (Balance: ${bal.toLocaleString()} pts)`;
   } else {
     countEl.textContent = `Showing ${items.length} of ${REWARDS.length} rewards`;
   }
 }
 
+onlyEligibleBtn.addEventListener("click", () => {
+  onlyEligible = !onlyEligible;
+  onlyEligibleBtn.classList.toggle("active", onlyEligible);
+  onlyEligibleBtn.textContent = onlyEligible ? "Showing Eligible Only" : "Show Eligible Only";
+  render();
+});
 qEl.addEventListener("input", render);
 ptsEl.addEventListener("input", () => {
   document.querySelectorAll("[data-pts]").forEach(b => b.classList.remove("active"));
